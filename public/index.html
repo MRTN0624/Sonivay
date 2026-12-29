@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Talkora | Chat en tiempo real</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="chat-container">
+
+        <header class="chat-header">
+            <h1>Talkora</h1>
+            <p id="connectionStatus">Conectando...</p>
+        </header>
+
+        <div class="user-panel">
+            <input type="text" id="usernameInput"
+                   placeholder="Tu nombre de usuario">
+        </div>
+
+        <div id="messages"></div>
+
+        <form id="chatForm">
+            <input type="text" id="messageInput"
+                   placeholder="Escribe un mensaje..."
+                   autocomplete="off" required>
+
+            <button type="submit">Enviar</button>
+        </form>
+
+    </main>
+
+    <script src="client.js"></script>
+
+</body>
+</html>

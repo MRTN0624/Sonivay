@@ -1,94 +1,20 @@
-let socket;
-let myId = null;
-
-const chatForm = document.getElementById('chatForm');
-const messageInput = document.getElementById('messageInput');
-const usernameInput = document.getElementById('usernameInput');
-const messages = document.getElementById('messages');
-
-const connectionStatus = document.getElementById('connectionStatus');
-const sendButton = chatForm.querySelector('button');
-
-function connect() {
-    myId = null;
-    connectionStatus.textContent = 'Conectando...';
-    connectionStatus.style.color = '#facc15';
-    sendButton.disabled = true;
-
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    socket = new WebSocket(`${protocol}//${location.host}`);
-
-    socket.onopen = () => {
-        console.log('Conectado al servidor');
-        connectionStatus.textContent = 'Conectado';
-        connectionStatus.style.color = '#86efac';
-        messages.replaceChildren();
-    };
-
-    socket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-
-        if (data.type === 'identity') {
-            myId = data.id;
-            sendButton.disabled = false;
-
-            console.log('Mi identificador:', myId);
-
-            return;
-        }
-
-        if (data.type !== 'message') return;
-
-        const messageElement = document.createElement('div');
-
-        messageElement.classList.add('message');
-
-        if (data.id === myId) {
-            messageElement.classList.add('own');
-        } else {
-            messageElement.classList.add('other');
-        }
-
-        const author = document.createElement('strong');
-        author.textContent = data.username;
-
-        const content = document.createElement('p');
-        content.textContent = data.content;
-
-        messageElement.appendChild(author);
-        messageElement.appendChild(content);
-
-        messages.appendChild(messageElement);
-
-        messages.scrollTop = messages.scrollHeight;
-    };
-
-    socket.onerror = (event) => {
-        console.error('Error WebSocket:', event);
-    };
-
-    socket.onclose = () => {
-        myId = null;
-        connectionStatus.textContent = 'Desconectado. Reconectando...';
-        connectionStatus.style.color = '#fca5a5';
-        sendButton.disabled = true;
-        setTimeout(connect, 3000);
-    };
-}
-
-chatForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-
-    if (!socket || socket.readyState !== WebSocket.OPEN || myId === null) return;
-
-    const username = usernameInput.value.trim();
-    const content = messageInput.value.trim();
-
-    if (!username || !content) return;
-
-    const message = { username, content };
-    socket.send(JSON.stringify(message));
-    messageInput.value = '';
-});
-
-connect();
+import {createTransport} from './js/transport.js';
+import {createView} from './js/view.js';
+const view=createView(), $=id=>document.getElementById(id);
+let myId=null, active=null, generation=0, loading=false, pending=[], seen=new Set(), listVersion=0;
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||`Operación no disponible (${r.status})`);}return r.json();}
+function showMessage(m){if(m.conversationId!==active||seen.has(m.messageId))return;seen.add(m.messageId);view.append(m,m.id===myId);}
+function status(){view.status(myId?'Conectado':'Reconectando…',myId!==null&&active!==null&&!loading);}
+async function select(id,name){active=id;const g=++generation;loading=true;pending=[];seen=new Set();view.clear();$('threadTitle').textContent=name;status();try{const history=await api(`/api/conversations/${id}/messages`);if(g!==generation)return;for(const m of [...history,...pending].sort((a,b)=>BigInt(a.messageId)<BigInt(b.messageId)?-1:BigInt(a.messageId)>BigInt(b.messageId)?1:0))showMessage(m);}catch(e){if(g===generation){view.notice(e.message);active=null;}}finally{if(g===generation){loading=false;pending=[];status();}}}
+function button(name,action){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>Promise.resolve(action()).catch(e=>view.notice(e.message));return b;}
+async function refresh(){const v=++listVersion;const rows=await api('/api/conversations');if(v!==listVersion)return;$('conversations').replaceChildren(...rows.map(c=>button(c.username,()=>select(c.id,c.username))));}
+const transport=createTransport({onStatus(){myId=null;status();},onData(m){if(m.type==='identity'){myId=m.id;status();refresh().catch(e=>view.notice(e.message));if(active!==null)select(active,$('threadTitle').textContent);}else if(m.type==='message'){if(m.conversationId===active){if(loading)pending.push(m);else showMessage(m);}refresh().catch(e=>view.notice(e.message));}else if(m.type==='error')view.notice(m.message);},onError:t=>view.notice(t)});
+view.onSubmit(({content})=>{if(!myId||!active||loading||!content.trim())return;if(transport.send({type:'message',conversationId:active,content:content.trim()})){view.clearInput();view.notice('');}else view.notice('No se pudo enviar.');});
+$('searchForm').onsubmit=async e=>{e.preventDefault();try{const rows=await api('/api/users?q='+encodeURIComponent($('searchInput').value));$('results').replaceChildren(...rows.map(u=>button(u.username,async()=>{const c=await api('/api/conversations',{userId:u.id});await refresh();await select(c.id,u.username);})));if(!rows.length)$('results').textContent='Sin resultados';}catch(e){view.notice(e.message);}};
+function enter(user){$('usernameInput').value=user.username;$('authPanel').hidden=true;$('chatPanel').hidden=false;transport.connect();}
+let authBusy=false;
+function mode(register){if(authBusy)return;$('loginForm').hidden=register;$('registerForm').hidden=!register;$('showLogin').setAttribute('aria-pressed',String(!register));$('showRegister').setAttribute('aria-pressed',String(register));$('authNotice').textContent='';for(const f of [$('loginForm'),$('registerForm')])f.reset();for(const i of document.querySelectorAll('#authPanel input[name=password], #authPanel input[name=confirm]'))i.type='password';(register?$('registerForm'):$('loginForm')).elements.username.focus();}
+$('showLogin').onclick=()=>mode(false);$('showRegister').onclick=()=>mode(true);
+for(const action of ['login','register']){const f=$(action+'Form');f.querySelector('.show-password').onchange=e=>{for(const i of f.querySelectorAll('[name=password],[name=confirm]'))i.type=e.target.checked?'text':'password';};f.onsubmit=async e=>{e.preventDefault();if(authBusy)return;const {username,password,confirm}=f.elements;if(confirm&&confirm.value!==password.value){$('authNotice').textContent='Las contraseñas no coinciden.';return;}authBusy=true;const buttons=$('authPanel').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);$('authNotice').textContent='Procesando…';try{const user=await api('/api/auth/'+action,{username:username.value,password:password.value});f.reset();$('authNotice').textContent='';enter(user);}catch(err){$('authNotice').textContent=err.message;}finally{authBusy=false;buttons.forEach(b=>b.disabled=false);}};}
+$('logout').onclick=async()=>{try{await api('/api/auth/logout',{});location.reload();}catch(e){view.notice(e.message);}};
+api('/api/users/me').then(enter).catch(()=>{$('authPanel').hidden=false;view.status('Inicia sesión');});

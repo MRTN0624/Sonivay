@@ -1,0 +1,33 @@
+{
+  "framework": null,
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/ws.js": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/auth/:action",
+      "destination": "/api/ws?__route=auth/:action"
+    },
+    {
+      "source": "/api/users/me",
+      "destination": "/api/ws?__route=users/me"
+    },
+    {
+      "source": "/api/users",
+      "destination": "/api/ws?__route=users"
+    },
+    {
+      "source": "/api/conversations",
+      "destination": "/api/ws?__route=conversations"
+    },
+    {
+      "source": "/api/conversations/:id/messages",
+      "destination": "/api/ws?__route=conversations/:id/messages"
+    }
+  ]
+}

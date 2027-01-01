@@ -1,10 +1,14 @@
 {
-  "name": "talkora",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "sonivay",
+  "version": "0.5.0-rc.3",
+  "description": "Prototipo web de Sonivay",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test tests/*.test.js",
+    "test:integration": "node --env-file-if-exists=.env --test tests/integration.js",
+    "db:init": "node --env-file-if-exists=.env server/database/migrate.js",
+    "test:security": "node --test tests/*.test.js && npm audit --omit=dev --audit-level=high"
   },
   "keywords": [],
   "author": "",
@@ -12,6 +16,10 @@
   "type": "module",
   "dependencies": {
     "express": "^5.3.0",
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "pg": "^8.13.1"
+  },
+  "engines": {
+    "node": ">=22.16.0"
   }
 }

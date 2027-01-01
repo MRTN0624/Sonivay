@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hashPassword,verifyPassword,credentials,token,digest} from '../server/auth.js';
+import {createChatService} from '../server/chat-service.js';
+import {decode} from '../public/js/protocol.js';
+test('hash salted and verified',async()=>{const p='password largo 123';const a=await hashPassword(p);assert.notEqual(a,await hashPassword(p));assert.ok(await verifyPassword(p,a));assert.equal(await verifyPassword('incorrect',a),false);});
+test('credentials',()=>{assert.equal(credentials({username:'a',password:'123'}),null);assert.equal(credentials({username:' MARTIN ',password:'123456789012'}).username,'martin');});
+test('token parsing',()=>{const t='a'.repeat(64);assert.equal(token({headers:{cookie:'x=1; sonivay_session='+t}}),t);assert.equal(token({headers:{cookie:'sonivay_session=bad'}}),undefined);assert.equal(digest(t).length,64);});
+test('server identity overrides client',async()=>{const chat=createChatService({save:async(id,input)=>({id,...input})});assert.deepEqual(await chat.receive({id:7,username:'martin'},{type:'message',conversationId:2,id:8,username:'fake',content:' hi '}),{id:7,username:'martin',content:'hi',conversationId:2});assert.equal(await chat.receive({id:7,username:'martin'},decode('{')),null);});
+test('invalid conversation rejected before storage',async()=>{const chat=createChatService({save:()=>{throw Error('unexpected save')}});for(const conversationId of [undefined,0,-1,'1',2147483648])assert.equal(await chat.receive({id:1,username:'martin'},{type:'message',conversationId,content:'hi'}),null);});
+test('repository denial is preserved',async()=>{const chat=createChatService({save:async()=>null});assert.equal(await chat.receive({id:1,username:'martin'},{type:'message',conversationId:2,content:'hi'}),null);});

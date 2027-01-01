@@ -1,78 +1,16 @@
-import express from 'express';
-import { createServer } from 'http';
-import { WebSocketServer, WebSocket } from 'ws';
-
-const app = express();
-const server = createServer(app);
-
-const wss = new WebSocketServer({ server });
-
-const messageHistory = [];
-const users = new Map();
-
-let nextUserId = 1;
-
-app.use(express.static('public'));
-
-const PORT = 8080;
-
-server.listen(PORT, () => {
-    console.log(`Servidor en http://localhost:${PORT}`);
-});
-
-wss.on('connection', (ws) => {
-
-    // Registrar al usuario
-    const user = {
-        id: nextUserId++,
-        username: null
-    };
-
-    users.set(ws, user);
-
-    console.log('Cliente conectado:', user.id);
-
-    // Enviar su identificador
-    ws.send(JSON.stringify({
-        type: 'identity',
-        id: user.id
-    }));
-
-    // Enviar historial
-    messageHistory.forEach((data) => {
-        ws.send(JSON.stringify(data));
-    });
-
-    // Recibir mensajes
-    ws.on('message', (message) => {
-
-        const data = JSON.parse(message.toString());
-
-        const user = users.get(ws);
-
-        user.username = data.username;
-
-        const chatMessage = {
-            type: 'message',
-            id: user.id,
-            username: user.username,
-            content: data.content
-        };
-
-        messageHistory.push(chatMessage);
-
-        // Broadcast
-        wss.clients.forEach((client) => {
-            if (client.readyState === WebSocket.OPEN) {
-                client.send(JSON.stringify(chatMessage));
-            }
-        });
-    });
-
-    // Eliminar al usuario desconectado
-    ws.on('close', () => {
-        users.delete(ws);
-
-        console.log('Cliente desconectado:', user.id);
-    });
-});
+import { readConfig } from './server/config.js';
+import { createApp } from './server/app.js';
+import { createPool } from './server/database/pool.js';
+import { createRepository } from './server/database/repository.js';
+import { createAuth } from './server/auth.js';
+const config=readConfig();
+const pool=createPool();
+try {
+    await pool.query("SELECT conversation_id FROM direct_conversations LIMIT 1");
+    const {server,wss}=createApp(config,createRepository(pool),createAuth(pool));
+    server.on('error',async error=>{console.error(error.message);await pool.end();process.exitCode=1;});
+    server.listen(config.port,config.host,()=>console.log(`Sonivay: http://localhost:${config.port}`));
+    let closing=false;
+    function stop(){if(closing)return;closing=true;for(const ws of wss.clients)ws.terminate();wss.close();server.close(async()=>{await pool.end();});}
+    process.on('SIGINT',stop);process.on('SIGTERM',stop);
+} catch(error){console.error('No se pudo iniciar:',error.message);await pool.end();process.exitCode=1;}

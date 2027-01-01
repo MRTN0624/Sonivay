@@ -1,0 +1,10 @@
+import {readConfig} from '../server/config.js';
+import {createApp} from '../server/app.js';
+import {createPool} from '../server/database/pool.js';
+import {createRepository} from '../server/database/repository.js';
+import {createAuth} from '../server/auth.js';
+import {createEvents} from '../server/database/events.js';
+const config=readConfig();
+const pool=createPool();
+const events=createEvents(process.env.DATABASE_DIRECT_URL||process.env.DATABASE_URL);
+export default createApp(config,createRepository(pool),createAuth(pool),events).server;

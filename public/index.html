@@ -2,39 +2,22 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Talkora | Chat en tiempo real</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sonivay | Mensajería privada</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-    <main class="chat-container">
-
-        <header class="chat-header">
-            <h1>Talkora</h1>
-            <p id="connectionStatus">Conectando...</p>
-        </header>
-
-        <div class="user-panel">
-            <input type="text" id="usernameInput"
-                   placeholder="Tu nombre de usuario">
-        </div>
-
-        <div id="messages"></div>
-
-        <form id="chatForm">
-            <input type="text" id="messageInput"
-                   placeholder="Escribe un mensaje..."
-                   autocomplete="off" required>
-
-            <button type="submit">Enviar</button>
-        </form>
-
-    </main>
-
-    <script src="client.js"></script>
-
+<main class="chat-container">
+    <header><h1>Sonivay</h1><p id="connectionStatus" role="status">Conectando…</p></header>
+    <section id="authPanel" hidden><div class="auth-switch"><button type="button" id="showLogin" aria-pressed="true">Iniciar sesión</button><button type="button" id="showRegister" aria-pressed="false">Crear cuenta</button></div>
+<form id="loginForm"><label>Usuario<input name="username" required autocomplete="username" maxlength="40"></label><label>Contraseña<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label><label class="toggle"><input type="checkbox" class="show-password"> Mostrar contraseña</label><button type="submit">Entrar</button></form>
+<form id="registerForm" hidden><label>Usuario<input name="username" required pattern="[a-zA-Z0-9_]{3,40}" autocomplete="username" maxlength="40"></label><label>Contraseña<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label><label>Confirmar contraseña<input name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label><label class="toggle"><input type="checkbox" class="show-password"> Mostrar contraseñas</label><button type="submit">Crear cuenta</button></form><p id="authNotice" role="status"></p></section><section id="chatPanel" hidden><div class="user-panel"><label for="usernameInput">Usuario</label><input id="usernameInput" readonly><button id="logout">Cerrar sesión</button></div>
+    <div class="private-layout"><aside><form id="searchForm"><input id="searchInput" placeholder="Buscar usuario" maxlength="40" required><button>Buscar</button></form><div id="results"></div><h2>Conversaciones</h2><div id="conversations"></div></aside><section class="thread"><h2 id="threadTitle">Selecciona una conversación</h2>
+    <div id="messages" role="log" aria-label="Mensajes"></div>
+    <p id="notice" role="status"></p>
+    <form id="chatForm"><label class="sr-only" for="messageInput">Mensaje</label><input id="messageInput" maxlength="2000" placeholder="Escribe un mensaje…" autocomplete="off" required><button disabled>Enviar</button></form>
+    </section></div></section><footer>Sonivay · 0.5.0-rc.1</footer>
+</main>
+<script type="module" src="client.js"></script>
 </body>
 </html>

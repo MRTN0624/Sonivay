@@ -1,7 +1,7 @@
 {
   "name": "sonivay",
-  "version": "0.5.0-rc.3",
-  "description": "Prototipo web de Sonivay",
+  "version": "0.5.0",
+  "description": "Aplicación web de mensajería instantánea",
   "main": "server.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
@@ -12,7 +12,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "type": "module",
   "dependencies": {
     "express": "^5.3.0",
